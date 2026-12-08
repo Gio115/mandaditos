@@ -248,11 +248,13 @@ function welcome(msg){
     <h2>Mandaditos de <span style="color:var(--acc)">pareja</span></h2>
     <p>Convierte los favores del día en misiones secundarias. Tú las marcas en el mapa con su recompensa; tu pareja las acepta, las cumple y gana corazones.</p>
     ${msg?`<p class="mut">${esc(msg)}</p>`:''}
+    ${local?'<p class="note">Modo de prueba: los datos se guardan solo en este teléfono.</p>':''}
     <label for="wn">Tu nombre o apodo</label><input id="wn" maxlength="20" value="${esc(ls.get('mand.name')||'')}" placeholder="Jess">
     <div class="acts"><button class="btn pri" id="wc">Crear nuestro mapa</button></div>
     <p class="or">o</p>
     <label for="wj">Código que te pasó tu pareja</label><input id="wj" maxlength="8" placeholder="AB12CD" style="text-transform:uppercase">
     <div class="acts"><button class="btn" id="wo">Unirme</button></div>
+    <p class="note" id="lj" hidden role="alert" style="font-size:15px;color:var(--ink);border:2px solid var(--acc);border-radius:12px;padding:10px 12px">Esta versión todavía no puede unir parejas: cada teléfono guarda sus misiones por separado. Para jugar en pareja, usen el enlace de la app en Claude. Mientras tanto, puedes probarla sola con «Crear nuestro mapa».</p>
   </div></div>`;
   $('#wc').onclick=()=>start(null);
   $('#wo').onclick=()=>{const c=$('#wj').value.trim().toUpperCase();if(c.length<4){toast('Escribe el código');return}start(c)};
@@ -260,6 +262,7 @@ function welcome(msg){
 async function start(joinCode){
   const name=$('#wn').value.trim();if(!name){toast('Escribe tu nombre');$('#wn').focus();return}
   ls.set('mand.name',name);
+  if(local&&joinCode){$('#lj').hidden=false;$('#lj').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(local){couple={members:{[me]:{name},['pareja']:{name:'Mi pareja'}}};code='DEMO';ls.set('mand.local',{couple,quests});boot();return}
   try{
     if(joinCode){
@@ -274,7 +277,7 @@ async function start(joinCode){
     }
     await db.collection('data/users/'+me).doc('profile').set({code});
     ls.set('mand.code',code);boot();
-  }catch(e){toast('No se pudo guardar. Intenta de nuevo.')}
+  }catch(e){toast(joinCode?'No se pudo unir. Pide a quien te compartió la app permiso para interactuar, no solo para ver.':'No se pudo guardar. Intenta de nuevo.')}
 }
 
 /* ---------- arranque ---------- */
