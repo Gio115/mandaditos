@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf6ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mandaditos de pareja</title>
+<meta name="claude:search" content="App para parejas que convierte los favores del día a día en misiones secundarias sobre un mapa de ciudad ilustrado o sobre una captura del mapa real de su ciudad. Cada persona crea misiones para su pareja con objetivo, lugar y recompensa; la otra las acepta, las completa y gana corazones. Se parece a un tablero de misiones de videojuego o a una lista de pendientes compartida.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: juguetón y cariñoso, como una nota pegada en el refri, pero con la seriedad de un tablero de misiones.
+IDEA: un plano de ciudad impreso, doblado en la guantera, donde alguien marcó encargos con chinches rojas.
+PICTURE: el mapa ilustrado (manzanas, parque, lago, avenida diagonal) con pines de misión y una tarjeta flotante.
+COLOUR and TYPE: papel #fbf6ec, manzanas arena, agua turquesa, tinta #1d1a24, acento coral #ef4b5c; Archivo Black + Archivo.
+LAYOUT: barra de pareja arriba; mapa grande + columna de misiones; en móvil: mapa, luego lista y marcador.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf6ec,#16141b);--ink:light-dark(#1d1a24,#f3eee4);--mut:light-dark(#6c6574,#a9a2b2);
+--card:light-dark(#ffffff,#221f29);--line:light-dark(#e6dccb,#34303d);
+--blk:light-dark(#efe4cf,#2a2733);--road:light-dark(#fffdf8,#3b3746);--water:light-dark(#8fd3d0,#1f4e5a);--park:light-dark(#b9dc9d,#2f4a30);
+--acc:#ef4b5c;--acc2:light-dark(#2a8c88,#5cc8c2);--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;-webkit-tap-highlight-color:transparent;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.top{padding-top:max(16px,env(safe-area-inset-top))!important;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:16px max(4vw,16px);border-bottom:2px solid var(--ink)}
+.top h1{font-size:clamp(24px,4vw,34px)}
+.top h1 span{color:var(--acc)}
+.couple{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;background:var(--card);white-space:nowrap}
+.chip b{color:var(--acc)}
+.btn{min-height:44px;border:2px solid var(--ink);border-radius:12px;padding:8px 16px;background:var(--card);font-weight:700;box-shadow:3px 3px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.sm{min-height:38px;padding:4px 12px;font-size:15px}
+.btn.ghost{box-shadow:none;border-color:var(--line)}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;padding:20px max(4vw,16px) 40px;max-width:1320px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.mapwrap{position:relative;aspect-ratio:10/7;border:2px solid var(--ink);border-radius:18px;overflow:hidden;background:var(--blk);box-shadow:6px 6px 0 var(--ink)}
+.mapwrap svg{position:absolute;inset:0;width:100%;height:100%}
+.mapwrap img.real{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mapbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.seg button{min-height:42px;border:0;background:var(--card);padding:4px 14px;font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.go{color:inherit;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.mapwrap.placing{cursor:crosshair}
+.mapwrap.placing{outline:4px dashed var(--acc);outline-offset:3px}
+.mapwrap.placing::after{content:"Toca el mapa para marcar el lugar";position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;width:max-content;max-width:90%;text-align:center}
+.pin{position:absolute;width:44px;height:52px;margin:-50px 0 0 -22px;border:0;background:none;padding:0;filter:drop-shadow(0 3px 2px #0005);transition:transform .15s}
+.pin svg{position:static;width:44px;height:52px}
+.pin:hover,.pin.on{transform:scale(1.15)}
+.pin .dist{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;padding:0 6px;border-radius:6px;white-space:nowrap}
+.pop{position:absolute;width:min(300px,78%);background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:12px 14px;box-shadow:4px 4px 0 var(--ink);z-index:3}
+.pop .tag{display:inline-block;background:var(--acc);color:#fff;font-size:13px;font-weight:700;padding:0 8px;border-radius:6px}
+.pop h3{font-size:19px;margin:6px 0 2px}
+.hearts{color:var(--acc);letter-spacing:1px;white-space:nowrap}
+.mut{color:var(--mut);font-size:14px}
+.scrim{display:none}
+.pop .x{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;background:none;font-size:22px;line-height:1}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+aside{display:flex;flex-direction:column;gap:20px}
+.panel{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:16px}
+.panel h2{font-size:22px;margin-bottom:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{min-height:40px;border:2px solid var(--line);background:none;border-radius:999px;padding:4px 14px;font-weight:600;font-size:15px}
+.tabs button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:460px;overflow:auto}
+.list li button{width:100%;text-align:start;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;background:none;padding:10px 12px}
+.list li button:hover{border-color:var(--ink)}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+.list .t{font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{font-size:13px;font-weight:700;border-radius:6px;padding:0 6px;white-space:nowrap}
+.st.open{background:#f2b63233}.st.accepted{background:#2a8c8833}.st.done{background:#ef4b5c33}.st.paid{background:var(--line)}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.score div{border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.score strong{display:block;font-family:"Archivo Black";font-size:clamp(28px,5vw,40px);line-height:1.1;color:var(--acc)}
+.empty{color:var(--mut);padding:14px 4px}
+dialog{border:2px solid var(--ink);border-radius:18px;background:var(--card);color:var(--ink);padding:20px;width:min(480px,94vw);box-shadow:6px 6px 0 var(--ink)}
+dialog::backdrop{background:#0007}
+dialog h2{font-size:24px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:15px}
+input,select,textarea{width:100%;min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+textarea{min-height:70px;resize:vertical}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats button{min-height:40px;border:2px solid var(--line);border-radius:999px;background:none;padding:2px 12px;font-size:15px}
+.cats button[aria-pressed=true]{border-color:var(--ink);color:#fff}
+.hsel{display:flex;gap:4px}.hsel button{width:44px;height:44px;border:0;background:none;font-size:26px;color:var(--line)}.hsel button.on{color:var(--acc)}
+.welcome{max-width:560px;margin:5vh auto;padding:0 16px}
+.welcome .panel{padding:24px}
+.welcome h2{font-size:clamp(30px,6vw,44px);margin-bottom:10px}
+.or{text-align:center;color:var(--mut);margin:16px 0}
+.code{font-family:"Archivo Black";font-size:28px;letter-spacing:3px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));max-width:90vw;text-align:center;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:700;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+.pin.new{animation:drop .45s cubic-bezier(.3,1.6,.5,1)}
+@media(prefers-reduced-motion:reduce){.pin.new{animation:none}*{transition:none!important}}
+@media(max-width:600px){
+.row{grid-template-columns:minmax(0,1fr)}
+.pin{width:40px;height:48px;margin:-46px 0 0 -20px}.pin svg{width:40px;height:48px}.pin .dist{top:46px;font-size:12px}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.top{padding:12px 16px;gap:10px}
+.top h1{font-size:26px}
+.chip{padding:3px 10px;font-size:15px}
+#nq{position:fixed;z-index:6;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));min-height:56px;font-size:18px;border-radius:16px}
+main{padding:14px 12px 24px;gap:18px}
+.mapwrap{border-radius:14px;box-shadow:4px 4px 0 var(--ink);margin-inline:-2px}
+.pop{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto;max-height:75vh;overflow:auto;border-radius:22px 22px 0 0;border-width:2px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0004;z-index:8;animation:up .25s ease-out}
+.pop::before{content:"";position:absolute;left:50%;top:8px;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:var(--line)}
+.pop h3{font-size:24px}
+.pop .acts .btn{flex:1 1 100%;min-height:52px;font-size:17px}
+.pop .x{right:8px;top:10px;width:44px;height:44px;font-size:28px}
+.scrim{display:block;position:fixed;inset:0;background:#0006;z-index:7;border:0;padding:0}
+.list{max-height:none}
+.list li button{padding:12px}
+.tabs button{flex:1}
+dialog{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:22px 22px 0 0;border-width:2px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:none;overflow:auto}
+dialog .acts .btn{flex:1;min-height:52px}
+.toast{bottom:auto;top:calc(12px + env(safe-area-inset-top));z-index:10}
+.welcome{margin:3vh auto}.welcome .acts .btn{flex:1;min-height:52px}
+}
+@keyframes up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<div id="app"><p class="welcome mut">Cargando mandaditos…</p></div>
+
+<dialog id="dlg"><form id="qf" method="dialog">
+  <h2>Nueva misión</h2>
+  <label for="qt">Objetivo</label>
+  <input id="qt" required maxlength="60" placeholder="Tráeme un café">
+  <label for="qn">Detalles</label>
+  <textarea id="qn" maxlength="200" placeholder="Americano helado, porfa. Tengo mucho sueño"></textarea>
+  <label>Tipo</label>
+  <div class="cats" id="qc"></div>
+  <div class="row">
+    <div><label for="qp">Lugar</label><input id="qp" maxlength="50" placeholder="Cafetería de la esquina"></div>
+    <div><label for="qr">Recompensa</label><input id="qr" maxlength="50" placeholder="Un beso y mi eterna gratitud"></div>
+  </div>
+  <label>¿Cuánto lo vas a apreciar?</label>
+  <div class="hsel" id="qh"></div>
+  <p class="note" id="qloc">Lugar en el mapa: lo marcas después de guardar.</p>
+  <div class="acts">
+    <button class="btn pri" type="submit" value="ok">Marcar en el mapa</button>
+    <button class="btn ghost" type="button" id="qx">Cancelar</button>
+  </div>
+</form></dialog>
+<dialog id="hlp"><h2>Usa el mapa de tu ciudad</h2>
+<p>Las páginas de Claude no pueden cargar Google Maps en vivo, pero pueden usar una captura de pantalla:</p>
+<ol><li>Abre Google Maps (o tu app de mapas) y encuadra la zona donde viven.</li><li>Toma una captura de pantalla.</li><li>Súbela aquí. Los dos verán ese mapa y pondrán los pines encima.</li></ol>
+<p class="note">Los pines que ya existen se quedan en la misma posición de la pantalla, así que conviene subir el mapa antes de crear misiones.</p>
+<div class="acts"><label class="btn pri go" style="margin:0">Elegir captura<input type="file" accept="image/*" id="hf" hidden></label><button class="btn ghost" type="button" id="hx">Ahora no</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const CATS=[
+  {k:'cafe',n:'Café',c:'#8a5a3c',g:'C'},{k:'comida',n:'Comida',c:'#e0782f',g:'F'},
+  {k:'super',n:'Súper',c:'#2a8c88',g:'S'},{k:'ropa',n:'Ropa',c:'#6c5ce7',g:'R'},
+  {k:'casa',n:'Casa',c:'#3a7bd5',g:'H'},{k:'cita',n:'Cita',c:'#ef4b5c',g:'♥'},
+  {k:'sorpresa',n:'Sorpresa',c:'#d4a017',g:'?'}];
+const ST={open:'Nueva',accepted:'En camino',done:'Por confirmar',paid:'Recompensa pagada'};
+const cat=k=>CATS.find(c=>c.k===k)||CATS[6];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'').slice(0,16);
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let bg=null,mapMode=ls.get('mand.mapmode')||'real',db=null,me=null,code=null,couple=null,quests=[],sel=null,tab='mine',placing=null,unsub=[],fresh=new Set(),local=false,draft={cat:'cafe',hearts:3};
+
+function buzz(){try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+function toast(t){buzz();const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+
+/* ---------- mapa ilustrado ---------- */
+function mapSVG(){
+  let s='<svg viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true">';
+  s+='<rect width="1000" height="700" fill="var(--road)"/>';
+  const xs=[0,90,190,300,395,500,610,700,790],ys=[0,85,175,270,360,455,545,630];
+  for(let i=0;i<xs.length;i++)for(let j=0;j<ys.length;j++){
+    const x=xs[i]+14,y=ys[j]+14,w=(xs[i+1]??900)-xs[i]-28,h=(ys[j+1]??700)-ys[j]-28;
+    if(w<10||h<10)continue;
+    const park=(i===3&&j===2)||(i===1&&j===5);
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(${park?'--park':'--blk'})"/>`;
+    if(park)for(let k=0;k<4;k++)s+=`<circle cx="${x+16+k*(w-32)/3}" cy="${y+h/2+(k%2?-12:12)}" r="10" fill="var(--acc2)" opacity=".4"/>`;
+    if(!park&&(i+j)%3===0)s+=`<rect x="${x+8}" y="${y+8}" width="${w/2-12}" height="${h/2-12}" rx="3" fill="var(--line)" opacity=".7"/>`;
+  }
+  s+='<path d="M0 700 L640 0" stroke="var(--road)" stroke-width="30"/><path d="M0 700 L640 0" stroke="var(--gold)" stroke-width="3" stroke-dasharray="14 12" opacity=".7"/>';
+  s+='<path d="M860 0 C820 120 900 220 850 330 S820 560 880 700 L1000 700 L1000 0Z" fill="var(--water)"/>';
+  s+='<path d="M880 60 C850 150 920 230 875 330" stroke="#fff" stroke-width="2" fill="none" opacity=".5" stroke-dasharray="10 14"/>';
+  s+='<circle cx="347" cy="222" r="18" fill="var(--water)"/>';
+  return s+'</svg>';
+}
+const MAP=mapSVG();
+function pinSVG(c,glyph,muted){
+  return `<svg viewBox="0 0 44 52"><path d="M22 51C22 51 3 31 3 20a19 19 0 0 1 38 0c0 11-19 31-19 31z" fill="${muted?'#9a94a3':c}" stroke="#1d1a24" stroke-width="2.5"/><circle cx="22" cy="20" r="12" fill="#fff"/><text x="22" y="25.5" text-anchor="middle" font-family="Archivo Black,sans-serif" font-size="15" fill="${muted?'#9a94a3':c}">${esc(glyph)}</text></svg>`;
+}
+
+/* ---------- datos ---------- */
+const nameOf=id=>(couple?.members?.[id]?.name)||'Tu pareja';
+const partnerId=()=>Object.keys(couple?.members||{}).find(i=>i!==me);
+async function saveQuest(q){
+  if(local){const i=quests.findIndex(x=>x.id===q.id);i<0?quests.push(q):quests[i]=q;ls.set('mand.local',{couple,quests});render();return}
+  const {id,...data}=q;await db.collection(`couples/${code}/quests`).doc(id).set(data);
+}
+async function delQuest(id){
+  if(local){quests=quests.filter(q=>q.id!==id);ls.set('mand.local',{couple,quests});render();return}
+  await db.collection(`couples/${code}/quests`).doc(id).delete();
+}
+
+const okImg=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
+function setBg(d){bg=d&&okImg(d.img)&&+d.w>0&&+d.h>0?{img:d.img,w:+d.w,h:+d.h}:null}
+async function uploadMap(file){
+  if(!file||!/^image\//.test(file.type)){toast('Elige una imagen');return}
+  toast('Preparando tu mapa…');
+  try{
+    const url=URL.createObjectURL(file),im=new Image();
+    await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url});
+    let sw=im.naturalWidth,sh=im.naturalHeight,sx=0,sy=0;
+    const r=sw/sh;
+    if(r<.75){const nh=sw/.75;sy=(sh-nh)/2;sh=nh}else if(r>1.6){const nw=sh*1.6;sx=(sw-nw)/2;sw=nw}
+    const k=Math.min(1,1000/Math.max(sw,sh)),cv=document.createElement('canvas');
+    cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);
+    cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    let q=.72,img=cv.toDataURL('image/jpeg',q);
+    while(img.length>600000&&q>.3){q-=.12;img=cv.toDataURL('image/jpeg',q)}
+    const d={img,w:cv.width,h:cv.height,by:me,at:Date.now()};
+    mapMode='real';ls.set('mand.mapmode','real');
+    if(local){ls.set('mand.bg',d);setBg(d);render()}
+    else await db.doc(`couples/${code}/meta/map`).set(d);
+    toast('¡Listo! Ahora es el mapa de su ciudad');
+  }catch(e){toast('No se pudo usar esa imagen')}
+}
+
+/* ---------- pantalla de bienvenida ---------- */
+function welcome(msg){
+  app.innerHTML=`<div class="welcome"><div class="panel">
+    <h2>Mandaditos de <span style="color:var(--acc)">pareja</span></h2>
+    <p>Convierte los favores del día en misiones secundarias. Tú las marcas en el mapa con su recompensa; tu pareja las acepta, las cumple y gana corazones.</p>
+    ${msg?`<p class="mut">${esc(msg)}</p>`:''}
+    <label for="wn">Tu nombre o apodo</label><input id="wn" maxlength="20" value="${esc(ls.get('mand.name')||'')}" placeholder="Jess">
+    <div class="acts"><button class="btn pri" id="wc">Crear nuestro mapa</button></div>
+    <p class="or">o</p>
+    <label for="wj">Código que te pasó tu pareja</label><input id="wj" maxlength="8" placeholder="AB12CD" style="text-transform:uppercase">
+    <div class="acts"><button class="btn" id="wo">Unirme</button></div>
+  </div></div>`;
+  $('#wc').onclick=()=>start(null);
+  $('#wo').onclick=()=>{const c=$('#wj').value.trim().toUpperCase();if(c.length<4){toast('Escribe el código');return}start(c)};
+}
+async function start(joinCode){
+  const name=$('#wn').value.trim();if(!name){toast('Escribe tu nombre');$('#wn').focus();return}
+  ls.set('mand.name',name);
+  if(local){couple={members:{[me]:{name},['pareja']:{name:'Mi pareja'}}};code='DEMO';ls.set('mand.local',{couple,quests});boot();return}
+  try{
+    if(joinCode){
+      const snap=await db.doc(`couples/${joinCode}`).get();
+      if(!snap.exists){toast('No encontré ese código');return}
+      const d={...snap.data()};const m={...(d.members||{})};
+      if(!m[me]&&Object.keys(m).length>=2){toast('Ese mapa ya tiene dos personas');return}
+      m[me]={name};await db.doc(`couples/${joinCode}`).update({members:m});code=joinCode;
+    }else{
+      const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';code=Array.from({length:6},()=>abc[Math.floor(Math.random()*abc.length)]).join('');
+      await db.doc(`couples/${code}`).set({members:{[me]:{name}},created:Date.now()});
+    }
+    await db.collection('data/users/'+me).doc('profile').set({code});
+    ls.set('mand.code',code);boot();
+  }catch(e){toast('No se pudo guardar. Intenta de nuevo.')}
+}
+
+/* ---------- arranque ---------- */
+function boot(){
+  unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];
+  if(local){const d=ls.get('mand.local');couple=d?.couple;quests=d?.quests||[];setBg(ls.get('mand.bg'));render();return}
+  const t=setTimeout(()=>{if(!couple)app.innerHTML='<p class="welcome mut">No se pudo cargar el mapa. Revisa tu conexión y recarga.</p>'},10000);
+  unsub.push(db.doc(`couples/${code}`).onSnapshot(s=>{clearTimeout(t);if(!s.exists){ls.set('mand.code',null);welcome('Ese mapa ya no existe.');return}couple=s.data();render()},()=>clearTimeout(t)));
+  unsub.push(db.doc(`couples/${code}/meta/map`).onSnapshot(s=>{setBg(s.exists?s.data():null);if(couple)render()},()=>{}));
+  unsub.push(db.collection(`couples/${code}/quests`).onSnapshot(s=>{
+    const old=new Set(quests.map(q=>q.id));
+    quests=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(old.size)quests.forEach(q=>{if(!old.has(q.id))fresh.add(q.id)});
+    if(couple)render();
+  }));
+}
+
+/* ---------- vista principal ---------- */
+function visible(){
+  const p=partnerId();
+  if(tab==='mine')return quests.filter(q=>q.to===me&&q.status!=='paid');
+  if(tab==='sent')return quests.filter(q=>q.from===me&&q.status!=='paid');
+  return quests.filter(q=>q.status==='paid');
+}
+function render(){
+  if(!couple){welcome();return}
+  const p=partnerId(),pts=id=>quests.filter(q=>q.to===id&&q.status==='paid').reduce((a,q)=>a+(q.hearts||1),0);
+  const vis=visible().sort((a,b)=>(b.created||0)-(a.created||0));
+  const onMap=quests.filter(q=>q.status!=='paid'&&q.x!=null);
+  const q=quests.find(x=>x.id===sel),useReal=bg&&mapMode==='real';
+  app.innerHTML=`
+  <header class="top">
+    <h1>Mandaditos <span>♥</span></h1>
+    <div class="couple">
+      <span class="chip">${esc(nameOf(me))}</span><span>+</span>
+      ${p?`<span class="chip">${esc(nameOf(p))}</span>`:`<span class="chip">Código: <b class="code" style="font-size:18px">${esc(code)}</b></span><button class="btn sm ghost" id="cp">Copiar código</button>`}
+      ${placing?'<button class="btn" id="nq" data-cancel="1">Cancelar · toca el mapa</button>':`<button class="btn pri" id="nq" ${p?'':'disabled'}>${p?'+ Nueva misión':'Esperando a tu pareja…'}</button>`}
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="mapwrap ${placing?'placing':''}" id="map" ${useReal?`style="aspect-ratio:${bg.w}/${bg.h}"`:''}>${useReal?`<img class="real" src="${esc(bg.img)}" alt="Mapa de su ciudad">`:MAP}
+        ${onMap.map(x=>{const c=cat(x.cat);const mine=x.to===me;return `<button class="pin ${x.id===sel?'on':''} ${fresh.has(x.id)?'new':''}" data-id="${esc(x.id)}" style="left:${+x.x*100}%;top:${+x.y*100}%" aria-label="${esc(x.title)}">${pinSVG(c.c,c.g,!mine)}${x.place?`<span class="dist">${esc(x.place.slice(0,16))}</span>`:''}</button>`}).join('')}
+        ${q&&q.x!=null?'<button class="scrim" data-do="close" aria-label="Cerrar"></button>'+popup(q):''}
+      </div>
+      <div class="mapbar">
+        <div class="seg" role="group" aria-label="Tipo de mapa"><button data-map="ill" aria-pressed="${!useReal}">Ilustrado</button><button data-map="real" aria-pressed="${!!useReal}">Mi ciudad</button></div>
+        <label class="btn sm ghost go" style="margin:0">${bg?'Cambiar foto del mapa':'Subir mapa real'}<input type="file" accept="image/*" id="mf" hidden></label>
+      </div>
+      ${local?'<p class="note">Modo de prueba: los datos se guardan solo en este navegador. Abre la app desde claude.ai con tu cuenta para jugar con tu pareja.</p>':''}
+      ${!p&&!local?`<p class="note">Pásale el código <b>${esc(code)}</b> y el enlace de esta app a tu pareja. Cuando se una, aparecerá su nombre arriba.</p>`:''}
+    </section>
+    <aside>
+      <div class="panel">
+        <h2>Misiones</h2>
+        <div class="tabs" role="group" aria-label="Filtrar">
+          ${[['mine','Para mí'],['sent','Que pedí'],['paid','Historial']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}
+        </div>
+        ${vis.length?`<ul class="list">${vis.map(x=>{const c=cat(x.cat);return `<li><button data-id="${esc(x.id)}"><span class="dot" style="background:${c.c}">${esc(c.g)}</span><span><span class="t">${esc(x.title)}</span><span class="hearts">${'♥'.repeat(x.hearts||1)}</span> <span class="mut">${esc(x.reward||'')}</span></span><span class="st ${esc(x.status)}">${esc(ST[x.status]||'')}</span></button></li>`}).join('')}</ul>`
+        :`<p class="empty">${tab==='mine'?'Nada pendiente. Disfruta tu tiempo libre.':tab==='sent'?'Aún no pides nada. Toca «Nueva misión».':'Aquí aparecen las misiones con la recompensa ya pagada.'}</p>`}
+      </div>
+      <div class="panel">
+        <h2>Corazones ganados</h2>
+        <div class="score">
+          <div><strong>${pts(me)}</strong>${esc(nameOf(me))}</div>
+          <div><strong>${p?pts(p):0}</strong>${p?esc(nameOf(p)):'Tu pareja'}</div>
+        </div>
+        <p class="note">Ganas los corazones cuando tu pareja confirma que cumpliste y te paga la recompensa.</p>
+      </div>
+      <button class="btn ghost" id="out">Salir de este mapa</button>
+    </aside>
+  </main>`;
+  bind();
+}
+function popup(q){
+  const c=cat(q.cat),mineTo=q.to===me,mineFrom=q.from===me;
+  const left=Math.min(Math.max(q.x*100,2),98),top=q.y>.5?`bottom:${(1-q.y)*100+8}%`:`top:${q.y*100+8}%`;
+  const lx=q.x>.55?`right:${100-left+2}%`:`left:${left+2}%`;
+  let a='';
+  if(mineTo&&q.status==='open')a=`<button class="btn sm pri" data-do="accepted">Aceptar misión</button>`;
+  if(mineTo&&q.status==='accepted')a=`<button class="btn sm pri" data-do="done">¡Misión cumplida!</button>`;
+  if(mineFrom&&q.status==='done')a=`<button class="btn sm pri" data-do="paid">Confirmar y pagar recompensa</button>`;
+  if(q.place)a+=`<a class="btn sm ghost go" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q.place)}" target="_blank" rel="noopener">Cómo llegar</a>`;
+  if(mineFrom&&q.status!=='paid')a+=`<button class="btn sm ghost" data-do="del">Cancelar</button>`;
+  return `<div class="pop" style="${top};${lx}" role="dialog" aria-label="${esc(q.title)}">
+    <button class="x" data-do="close" aria-label="Cerrar">×</button>
+    <span class="tag" style="background:${c.c}">${esc(c.n)}</span> <span class="st ${esc(q.status)}">${esc(ST[q.status])}</span>
+    <h3>${esc(q.title)}</h3>
+    <div><span class="hearts">${'♥'.repeat(q.hearts||1)}</span> <span class="mut">${esc(nameOf(q.from))} lo va a apreciar</span></div>
+    ${q.note?`<p style="margin:6px 0">${esc(q.note)}</p>`:''}
+    ${q.reward?`<p style="margin:6px 0"><b>Recompensa:</b> ${esc(q.reward)}</p>`:''}
+    ${q.place?`<p class="mut" style="margin:0">${esc(q.place)}</p>`:''}
+    <div class="acts">${a}</div></div>`;
+}
+function bind(){
+  $('#nq')&&($('#nq').onclick=()=>{if(placing){placing=null;render();toast('Misión descartada');return}openForm()});
+  $('#cp')&&($('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Código copiado')}catch(e){toast('Tu código: '+code)}});
+  $('#out').onclick=()=>{unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];couple=null;quests=[];code=null;ls.set('mand.code',null);if(local)ls.set('mand.local',null);else db.collection('data/users/'+me).doc('profile').set({code:null}).catch(()=>{});welcome()};
+  document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{const m=b.dataset.map;if(m==='real'&&!bg){$('#hlp').showModal();return}mapMode=m;ls.set('mand.mapmode',m);render()});
+  $('#mf').onchange=e=>uploadMap(e.target.files[0]);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+  document.querySelectorAll('.list [data-id]').forEach(b=>b.onclick=()=>{sel=b.dataset.id;render();if(innerWidth>600)$('#map').scrollIntoView({behavior:'smooth',block:'nearest'})});
+  document.querySelectorAll('.pin').forEach(b=>b.onclick=e=>{e.stopPropagation();if(placing)return;sel=sel===b.dataset.id?null:b.dataset.id;render()});
+  document.querySelectorAll('[data-do]').forEach(b=>b.onclick=async e=>{
+    e.stopPropagation();const q=quests.find(x=>x.id===sel),d=b.dataset.do;
+    if(d==='close'){sel=null;render();return}
+    if(!q)return;
+    try{
+      if(d==='del'){await delQuest(q.id);sel=null;toast('Misión cancelada');render();return}
+      await saveQuest({...q,status:d,[d+'At']:Date.now()});
+      toast(d==='accepted'?'¡Misión aceptada!':d==='done'?'Avisamos a '+nameOf(q.from):'+'+(q.hearts||1)+' ♥ para '+nameOf(q.to));
+      if(d==='paid')sel=null;
+    }catch(err){toast('No se pudo guardar')}
+  });
+  $('#map').onclick=async e=>{
+    if(!placing){if(sel&&!e.target.closest('.pop')){sel=null;render()}return}
+    const r=e.currentTarget.getBoundingClientRect();
+    const q={...placing,x:Math.min(Math.max((e.clientX-r.left)/r.width,.03),.97),y:Math.min(Math.max((e.clientY-r.top)/r.height,.08),.97)};
+    placing=null;fresh.add(q.id);sel=q.id;
+    try{await saveQuest(q);toast('Misión enviada a '+nameOf(q.to));tab='sent';render()}catch(err){toast('No se pudo guardar')}
+  };
+}
+
+/* ---------- formulario ---------- */
+const dlg=$('#dlg');
+function drawForm(){
+  $('#qc').innerHTML=CATS.map(c=>`<button type="button" data-c="${c.k}" aria-pressed="${draft.cat===c.k}" style="${draft.cat===c.k?'background:'+c.c:''}">${c.n}</button>`).join('');
+  $('#qh').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-h="${n}" class="${n<=draft.hearts?'on':''}" aria-label="${n} corazones">♥</button>`).join('');
+  document.querySelectorAll('#qc [data-c]').forEach(b=>b.onclick=()=>{draft.cat=b.dataset.c;drawForm()});
+  document.querySelectorAll('#qh [data-h]').forEach(b=>b.onclick=()=>{draft.hearts=+b.dataset.h;drawForm()});
+}
+function openForm(){$('#qf').reset();draft={cat:'cafe',hearts:3};drawForm();dlg.showModal();$('#qt').focus()}
+$('#qx').onclick=()=>dlg.close();
+$('#hx').onclick=()=>$('#hlp').close();
+$('#hf').onchange=e=>{$('#hlp').close();uploadMap(e.target.files[0])};
+$('#qf').onsubmit=e=>{
+  e.preventDefault();const t=$('#qt').value.trim();if(!t)return;
+  placing={id:uid(),title:t,note:$('#qn').value.trim(),place:$('#qp').value.trim(),reward:$('#qr').value.trim(),cat:draft.cat,hearts:draft.hearts,from:me,to:partnerId(),status:'open',created:Date.now()};
+  dlg.close();sel=null;render();toast('Ahora toca el lugar en el mapa');$('#map').scrollIntoView({behavior:'smooth',block:'start'});
+};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(placing){placing=null;render();toast('Misión descartada')}else if(sel){sel=null;render()}});
+
+/* ---------- inicio ---------- */
+(async()=>{
+  const fallback=setTimeout(()=>{if(!db&&!couple){local=true;me='yo';const d=ls.get('mand.local');couple=d?.couple;quests=d?.quests||[];couple?render():welcome()}},12000);
+  let user=null;
+  try{[db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')])}catch(e){}
+  if(local)return;clearTimeout(fallback);
+  if(!db||!user){local=true;me='yo';const d=ls.get('mand.local');couple=d?.couple;quests=d?.quests||[];couple?render():welcome();return}
+  try{me=await user.id()}catch(e){}
+  if(!me){local=true;me='yo';welcome();return}
+  code=ls.get('mand.code');
+  if(!code){try{const s=await db.collection('data/users/'+me).doc('profile').get();code=s.exists?s.data().code:null}catch(e){}}
+  code?boot():welcome();
+})();
+}
+</script>
+</body>
+</html>
